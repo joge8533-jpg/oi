@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clonar voz</title>
+<style>:root{color-scheme:light dark}body{font-family:system-ui;max-width:34rem;margin:2rem auto;padding:0 1rem}label,textarea,input,audio{display:block;width:100%;margin:.5rem 0;box-sizing:border-box}</style>
+<h1>Clonar voz no seu PC</h1>
+<label>Áudio de referência (10 a 20 s, sem ruído)<input id="a" type="file" accept="audio/*,video/*"></label>
+<label>Texto<textarea id="t" rows="5" maxlength="600"></textarea></label>
+<label><input id="ok" type="checkbox" style="display:inline;width:auto"> A voz é minha ou tenho autorização</label>
+<button id="b">Gerar</button> <p id="s"></p><audio id="p" controls></audio>
+<script>
+b.onclick = async () => {
+  const f = a.files[0];
+  if (!f || !t.value.trim() || !ok.checked) return (s.textContent = 'Escolha o áudio, escreva o texto e marque a autorização.');
+  b.disabled = true; s.textContent = 'Gerando… pode demorar alguns minutos.';
+  try {
+    const url = await new Promise((r) => { const l = new FileReader(); l.onload = () => r(l.result); l.readAsDataURL(f); });
+    const res = await fetch('/api/clone-local', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audioBase64: url.split(',')[1], text: t.value }) });
+    if (!res.ok) throw new Error(await res.text());
+    p.src = URL.createObjectURL(await res.blob()); s.textContent = 'Pronto. Use o menu do player para baixar.';
+  } catch (e) { s.textContent = e.message; }
+  b.disabled = false;
+};
+</script></html>

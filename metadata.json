@@ -1,0 +1,10 @@
+{
+  "name": "Vox Studio",
+  "description": "Estúdio profissional de dublagem por IA otimizado para computadores leves (2 núcleos), com linha do tempo interativa, elenco de vozes, glossário de pronúncia, efeitos sonoros e exportação multi-formato.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

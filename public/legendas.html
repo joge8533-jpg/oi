@@ -1,0 +1,26 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ler legenda do vídeo</title>
+<style>:root{color-scheme:light dark}body{font-family:system-ui;max-width:38rem;margin:2rem auto;padding:0 1rem}label,textarea,input,video{display:block;width:100%;margin:.5rem 0;box-sizing:border-box}textarea{height:16rem}.dup{display:flex;gap:.5rem}</style>
+<h1>Ler a legenda do vídeo</h1>
+<p>Lê a legenda desenhada na tela no seu PC, sem o Gemini: uma palavra por vez, frases fixas ou duas linhas; letras brancas, amarelas, coloridas ou pretas; em qualquer altura da tela.</p>
+<label>Vídeo (até 40 MB)<input id="v" type="file" accept="video/*"></label>
+<label><input id="auto" type="checkbox" checked style="display:inline;width:auto"> Achar sozinho onde está a legenda (recomendado)</label>
+<div class="dup"><label>Faixa: topo (0 a 1)<input id="t" type="number" step="0.01" value="0.60"></label><label>Faixa: base (0 a 1)<input id="b" type="number" step="0.01" value="0.78"></label></div>
+<button id="go">Ler legenda</button> <p id="s"></p>
+<label>Frases (.srt)<textarea id="o"></textarea></label><a id="d" hidden>Baixar .srt</a><p id="r"></p>
+<script>
+go.onclick = async () => {
+  const f = v.files[0]; if (!f) return (s.textContent = 'Escolha o vídeo.');
+  if (f.size > 40e6) return (s.textContent = 'Vídeo maior que 40 MB.');
+  go.disabled = true; s.textContent = 'Lendo… pode levar alguns minutos.';
+  try {
+    const url = await new Promise((r) => { const l = new FileReader(); l.onload = () => r(l.result); l.readAsDataURL(f); });
+    const res = await fetch('/api/captions/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ videoBase64: url.split(',')[1], bandTop: auto.checked ? null : +t.value, bandBottom: auto.checked ? null : +b.value }) });
+    const j = await res.json(); if (!res.ok) throw new Error(j.error);
+    o.value = j.srt; d.href = URL.createObjectURL(new Blob([j.srt], { type: 'text/plain' })); d.download = 'legenda.srt'; d.hidden = false;
+    r.textContent = j.needsReview.length ? 'Confira estas frases (leitura incerta): ' + j.needsReview.map((i) => i + 1).join(', ') : '';
+    s.textContent = j.segments.length + ' frases.';
+  } catch (e) { s.textContent = e.message; }
+  go.disabled = false;
+};
+</script></html>

@@ -1,0 +1,28 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estúdio no seu PC</title>
+<style>:root{color-scheme:light dark}body{font-family:system-ui;max-width:34rem;margin:2rem auto;padding:0 1rem}label,textarea,input,select,video{display:block;width:100%;margin:.5rem 0;box-sizing:border-box}</style>
+<h1>Estúdio no seu PC</h1>
+<label>O que fazer<select id="m"><option value="dub">Dublar ou trocar a voz de um vídeo</option><option value="dialog">Diálogo com duas vozes</option></select></label>
+<label>Vídeo (até 40 MB, só para dublar)<input id="video" type="file" accept="video/*"></label>
+<label>Voz 1<input id="ref1" type="file" accept="audio/*,video/*"></label>
+<label>Voz 2 (só diálogo)<input id="ref2" type="file" accept="audio/*,video/*"></label>
+<label>Diálogo<textarea id="t" rows="5" placeholder="1: Oi, tudo bem?&#10;2: Tudo ótimo!"></textarea></label>
+<label><input id="ok" type="checkbox" style="display:inline;width:auto"> As vozes são minhas ou tenho autorização</label>
+<button id="b">Gerar</button> <p id="s"></p><video id="v" controls></video><a id="d" hidden>Baixar</a>
+<script>
+const ler = (f) => new Promise((r) => { const l = new FileReader(); l.onload = () => r(l.result.split(',')[1]); l.readAsDataURL(f); });
+b.onclick = async () => {
+  const dub = m.value === 'dub';
+  if (!ok.checked || !ref1.files[0] || (dub && !video.files[0])) return (s.textContent = 'Escolha os arquivos e marque a autorização.');
+  if (dub && video.files[0].size > 40e6) return (s.textContent = 'Vídeo maior que 40 MB.');
+  b.disabled = true; s.textContent = 'Trabalhando… acompanhe pela janela preta.';
+  try {
+    const files = {};
+    for (const id of dub ? ['video', 'ref1'] : ['ref1', 'ref2']) { const f = document.getElementById(id).files[0]; if (f) files[id] = await ler(f); }
+    const r = await fetch('/api/local', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: m.value, files, text: t.value }) });
+    if (!r.ok) throw new Error(await r.text());
+    v.src = d.href = URL.createObjectURL(await r.blob()); d.download = dub ? 'dublado.mp4' : 'dialogo.wav'; d.hidden = false; s.textContent = 'Pronto.';
+  } catch (e) { s.textContent = e.message; }
+  b.disabled = false;
+};
+</script></html>
